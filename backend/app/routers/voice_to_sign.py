@@ -1,4 +1,6 @@
+import json
 import re
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
@@ -7,28 +9,33 @@ from app.services.client import llm_client, translation_client
 
 router = APIRouter(prefix="/voice-to-sign", tags=["Voice to Sign"])
 
-SIGN_DESCRIPTIONS = {
-    "HELLO": "Wave hand open, palm forward",
-    "GOODBYE": "Open hand wave side to side",
-    "THANK_YOU": "Fingers touch chin, move forward",
-    "PLEASE": "Flat hand circles on chest",
-    "SORRY": "Fist circles on chest",
-    "YES": "Fist nods forward",
-    "NO": "Index and middle tap together",
-    "HELP": "Thumbs-up on flat palm, lift up",
-    "WATER": "W-shape taps chin",
-    "FOOD": "Fingertips to mouth",
-    "DOCTOR": "Middle finger taps wrist",
-    "NEED": "Index pulls toward body",
-    "WANT": "Both hands pull toward body",
-    "PAIN": "Index fingers point at each other",
-    "HUNGRY": "C-shape moves down chest",
-    "TIRED": "Flat hands on chest, drop down",
-    "QUICK": "Snap fingers or fast motion",
-    "POLICE": "Badge tap on chest",
-    "CALL": "Thumb and pinky extended like a phone to the ear",
-    "ME": "Point to your chest with index finger",
-}
+_VOCAB_PATH = Path(__file__).resolve().parent.parent / "data" / "isl_vocabulary.json"
+
+
+def _load_vocab_data() -> dict:
+    if _VOCAB_PATH.exists():
+        return json.loads(_VOCAB_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def _load_sign_descriptions() -> dict[str, str]:
+    data = _load_vocab_data()
+    return {k.upper(): v for k, v in data.get("sign_descriptions", {}).items()}
+
+
+def _known_word_signs() -> set[str]:
+    data = _load_vocab_data()
+    words: set[str] = set()
+    for key in ("camera_signs", "voice_only_signs"):
+        for sign in data.get(key, []):
+            upper = str(sign).upper()
+            if len(upper) > 1 and "_" not in upper:
+                words.add(upper)
+    return words
+
+
+SIGN_DESCRIPTIONS = _load_sign_descriptions()
+
 
 @router.post("/convert", response_model=VoiceToSignResponse)
 async def convert_voice_to_sign(request: VoiceToSignRequest):
@@ -91,7 +98,7 @@ def _normalize_glosses(glosses: list[str], source_text: str) -> list[str]:
         return normalized
 
     words = re.findall(r"[A-Za-z]+", source_text.upper())
-    known_words = {k for k in SIGN_DESCRIPTIONS.keys() if "_" not in k}
+    known_words = _known_word_signs()
     preferred = [w for w in words if w in known_words and len(w) > 1]
 
     for word in preferred:

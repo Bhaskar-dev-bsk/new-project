@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: signtalk
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secrets.yaml
+  - postgres-statefulset.yaml
+  - recognition-pvc.yaml
+  - backend-deployment.yaml
+  - services-deployment.yaml
+  - auxiliary-services.yaml
+  - ingress.yaml
+
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - 01-schema.sql=../database/schema.sql
+
+images:
+  - name: ghcr.io/deekshashetty7/singnverse/backend
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/frontend
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/vision-service
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/recognition-service
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/llm-service
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/tts-service
+    newTag: latest
+  - name: ghcr.io/deekshashetty7/singnverse/translation-service
+    newTag: latest

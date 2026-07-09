@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tts-service
+  namespace: signtalk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tts-service
+  template:
+    metadata:
+      labels:
+        app: tts-service
+    spec:
+      containers:
+        - name: tts-service
+          image: ghcr.io/deekshashetty7/singnverse/tts-service:latest
+          ports:
+            - containerPort: 8004
+          env:
+            - name: AUDIO_OUTPUT_DIR
+              value: /app/audio_output
+          volumeMounts:
+            - name: tts-audio
+              mountPath: /app/audio_output
+      volumes:
+        - name: tts-audio
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tts-service
+  namespace: signtalk
+spec:
+  selector:
+    app: tts-service
+  ports:
+    - port: 8004
+      targetPort: 8004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translation-service
+  namespace: signtalk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: translation-service
+  template:
+    metadata:
+      labels:
+        app: translation-service
+    spec:
+      containers:
+        - name: translation-service
+          image: ghcr.io/deekshashetty7/singnverse/translation-service:latest
+          ports:
+            - containerPort: 8005
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: translation-service
+  namespace: signtalk
+spec:
+  selector:
+    app: translation-service
+  ports:
+    - port: 8005
+      targetPort: 8005

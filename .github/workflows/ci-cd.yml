@@ -137,10 +137,44 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: docker-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.DEPLOY_MODE == 'vps' || vars.DEPLOY_MODE == 'k8s')
     steps:
       - uses: actions/checkout@v4
+
+      - name: Deploy to VPS (Docker Compose)
+        if: vars.DEPLOY_MODE == 'vps'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.VPS_REPO_DIR || '/opt/singnverse' }}
+            git fetch origin main
+            git reset --hard origin/main
+            export IMAGE_TAG=${{ github.sha }}
+            export GHCR_IMAGE_PREFIX=ghcr.io/${{ github.repository_owner }}/singnverse
+            bash scripts/deploy-vps.sh
+
+      - name: Setup Kustomize
+        if: vars.DEPLOY_MODE == 'k8s'
+        uses: imranismail/setup-kustomize@v2
+
       - name: Deploy to Kubernetes
+        if: vars.DEPLOY_MODE == 'k8s'
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBE_CONFIG }}
+          IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/singnverse
         run: |
-          echo "Deploy signtalk-ai to production cluster"
-          echo "kubectl apply -f k8s/ -n signtalk"
+          set -e
+          echo "$KUBECONFIG_DATA" | base64 -d > kubeconfig
+          export KUBECONFIG="$PWD/kubeconfig"
+          cd k8s
+          for img in backend frontend vision-service recognition-service llm-service tts-service translation-service; do
+            kustomize edit set image "${IMAGE_PREFIX}/${img}=${IMAGE_PREFIX}/${img}:${{ github.sha }}"
+          done
+          kubectl apply -k .
+          kubectl rollout status deployment/backend -n signtalk --timeout=300s
+          kubectl rollout status deployment/frontend -n signtalk --timeout=180s
+          kubectl rollout status deployment/recognition-service -n signtalk --timeout=300s

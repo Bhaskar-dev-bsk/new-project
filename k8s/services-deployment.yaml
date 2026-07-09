@@ -15,9 +15,21 @@ spec:
     spec:
       containers:
         - name: vision-service
-          image: signtalk/vision-service:latest
+          image: ghcr.io/deekshashetty7/singnverse/vision-service:latest
           ports:
             - containerPort: 8001
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 20
+            periodSeconds: 15
           resources:
             requests:
               cpu: 500m
@@ -44,7 +56,7 @@ metadata:
   name: recognition-service
   namespace: signtalk
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: recognition-service
@@ -55,9 +67,36 @@ spec:
     spec:
       containers:
         - name: recognition-service
-          image: signtalk/recognition-service:latest
+          image: ghcr.io/deekshashetty7/singnverse/recognition-service:latest
           ports:
             - containerPort: 8002
+          env:
+            - name: HF_MODEL_ID
+              value: Abs6187/isl-models
+            - name: HF_STATIC_FILE
+              value: isl_static_model.h5
+            - name: MODELS_DIR
+              value: /app/models
+            - name: HF_CACHE_DIR
+              value: /app/models/hf
+            - name: HF_HUB_OFFLINE
+              value: "0"
+          volumeMounts:
+            - name: recognition-models
+              mountPath: /app/models
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 60
+            periodSeconds: 20
           resources:
             requests:
               cpu: 500m
@@ -65,6 +104,10 @@ spec:
             limits:
               cpu: "2"
               memory: 2Gi
+      volumes:
+        - name: recognition-models
+          persistentVolumeClaim:
+            claimName: recognition-models
 ---
 apiVersion: v1
 kind: Service
@@ -95,7 +138,7 @@ spec:
     spec:
       containers:
         - name: llm-service
-          image: signtalk/llm-service:latest
+          image: ghcr.io/deekshashetty7/singnverse/llm-service:latest
           ports:
             - containerPort: 8003
           envFrom:
@@ -133,7 +176,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: signtalk/frontend:latest
+          image: ghcr.io/deekshashetty7/singnverse/frontend:latest
           ports:
             - containerPort: 80
 ---
@@ -148,4 +191,4 @@ spec:
   ports:
     - port: 80
       targetPort: 80
-  type: LoadBalancer
+  type: ClusterIP

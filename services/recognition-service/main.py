@@ -26,9 +26,7 @@ app = FastAPI(title="SIGNVERSE Recognition Service", version="1.1.0")
 ISL_VOCABULARY = [
     "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
     "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-    "WATER", "HELP", "DOCTOR", "FOOD", "YES", "NO", "THANK_YOU",
-    "PLEASE", "SORRY", "HELLO", "GOODBYE", "NEED", "WANT", "PAIN",
-    "QUICK", "POLICE", "HUNGRY", "TIRED", "CALL",
+    "WATER", "HELP", "DOCTOR", "FOOD", "YES", "NO", "THANK_YOU", "PLEASE", "HELLO",
 ]
 
 HF_REPO = os.getenv("HF_MODEL_ID", "Abs6187/isl-models")
@@ -57,7 +55,7 @@ def load_labels() -> list[str]:
         except Exception as e:
             logger.warning("Failed reading labels: %s", e)
     # Default aligned with Abs6187 isl_static_model.h5 (35 outputs)
-    return ISL_VOCABULARY[:35]
+    return list(ISL_VOCABULARY)
 
 
 def download_hf_static_model() -> Path | None:

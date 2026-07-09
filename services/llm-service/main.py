@@ -1,4 +1,6 @@
 import os
+import json
+from pathlib import Path
 from fastapi import FastAPI
 from pydantic import BaseModel
 import httpx
@@ -11,13 +13,24 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3")
 
-ISL_VOCABULARY = [
-    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-    "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-    "WATER", "HELP", "DOCTOR", "FOOD", "YES", "NO", "THANK_YOU",
-    "PLEASE", "SORRY", "HELLO", "GOODBYE", "NEED", "WANT", "PAIN",
-    "QUICK", "POLICE", "HUNGRY", "TIRED", "CALL", "ME",
-]
+_VOCAB_PATH = Path(__file__).parent / "isl_vocabulary.json"
+
+
+def _load_vocabulary() -> list[str]:
+    if _VOCAB_PATH.exists():
+        data = json.loads(_VOCAB_PATH.read_text(encoding="utf-8"))
+        camera = [str(s).upper() for s in data.get("camera_signs", [])]
+        voice_only = [str(s).upper() for s in data.get("voice_only_signs", [])]
+        return camera + voice_only
+    return [
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "WATER", "HELP", "DOCTOR", "FOOD", "YES", "NO", "THANK_YOU",
+        "PLEASE", "HELLO", "CALL", "ME",
+    ]
+
+
+ISL_VOCABULARY = _load_vocabulary()
 
 TEXT_TO_SIGN_PROMPT = """You convert spoken/natural language into Indian Sign Language (ISL) gloss tokens.
 Respond with ONLY a JSON array of uppercase gloss strings, no other text.

@@ -1,0 +1,117 @@
+# Production stack — pull pre-built images from GHCR (no local build).
+# Usage on VPS:
+#   cp .env.production.example .env   # edit secrets + DOMAIN
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-signtalk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-signtalk}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-signtalk}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  vision-service:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/vision-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  recognition-service:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/recognition-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      HF_MODEL_ID: ${HF_MODEL_ID:-Abs6187/isl-models}
+      HF_STATIC_FILE: ${HF_STATIC_FILE:-isl_static_model.h5}
+      MODELS_DIR: /app/models
+      HF_CACHE_DIR: /app/models/hf
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - recognition_models:/app/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 20s
+      timeout: 10s
+      retries: 8
+      start_period: 120s
+
+  llm-service:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/llm-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+
+  tts-service:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/tts-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    volumes:
+      - tts_audio:/app/audio_output
+
+  translation-service:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/translation-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  backend:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-signtalk}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-signtalk}
+      VISION_SERVICE_URL: http://vision-service:8001
+      RECOGNITION_SERVICE_URL: http://recognition-service:8002
+      LLM_SERVICE_URL: http://llm-service:8003
+      TTS_SERVICE_URL: http://tts-service:8004
+      TRANSLATION_SERVICE_URL: http://translation-service:8005
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vision-service:
+        condition: service_healthy
+      recognition-service:
+        condition: service_healthy
+      llm-service:
+        condition: service_started
+      tts-service:
+        condition: service_started
+      translation-service:
+        condition: service_started
+
+  frontend:
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/deekshashetty7/singnverse}/frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  tts_audio:
+  recognition_models:

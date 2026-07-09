@@ -19,9 +19,16 @@ spec:
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
     spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done
       containers:
         - name: backend
-          image: signtalk/backend:latest
+          image: ghcr.io/deekshashetty7/singnverse/backend:latest
           ports:
             - containerPort: 8000
           envFrom:

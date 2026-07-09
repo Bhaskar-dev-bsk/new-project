@@ -1,0 +1,21 @@
+{
+  "camera_signs": [
+    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+    "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+    "WATER", "HELP", "DOCTOR", "FOOD", "YES", "NO", "THANK_YOU", "PLEASE", "HELLO"
+  ],
+  "voice_only_signs": ["CALL", "ME"],
+  "sign_descriptions": {
+    "HELLO": "Wave hand open, palm forward",
+    "THANK_YOU": "Fingers touch chin, move forward",
+    "PLEASE": "Flat hand circles on chest",
+    "YES": "Fist nods forward",
+    "NO": "Index and middle tap together",
+    "HELP": "Thumbs-up on flat palm, lift up",
+    "WATER": "W-shape taps chin",
+    "FOOD": "Fingertips to mouth",
+    "DOCTOR": "Middle finger taps wrist",
+    "CALL": "Thumb and pinky extended like a phone to the ear",
+    "ME": "Point to your chest with index finger"
+  }
+}

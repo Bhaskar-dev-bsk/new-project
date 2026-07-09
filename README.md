@@ -63,6 +63,14 @@ signtalk-ai/
 └── .github/workflows/    # CI/CD pipelines
 ```
 
+## Production Deployment
+
+See **[deploy/DEPLOY.md](deploy/DEPLOY.md)** for:
+
+- **VPS** — `docker-compose.prod.yml` + `scripts/deploy-vps.sh`
+- **Kubernetes** — [k8s/K8S_SETUP.md](k8s/K8S_SETUP.md) + `scripts/k8s-apply.sh`
+- **GitHub Actions CD** — set `DEPLOY_MODE` to `vps` or `k8s`
+
 ## Documentation
 
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
@@ -79,8 +87,6 @@ signtalk-ai/
 - Multi-language translation (Hindi, Kannada, Malayalam)
 - Text-to-speech output
 - Conversation history with PDF export
-- Emergency mode with predefined gestures
-- Offline mode with local models
 - Real-time subtitles for video calls
 
 ## License
