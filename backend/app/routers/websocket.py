@@ -1,5 +1,4 @@
 import json
-import base64
 from datetime import datetime
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect

@@ -264,7 +264,7 @@ async def get_video_job(job_id: str):
 
 
 @router.get("/buffer/{session_id}")
-async def get_word_buffer(session_id: str):
+async def read_word_buffer(session_id: str):
     return {"session_id": session_id, "words": get_word_buffer(session_id)}
 
 

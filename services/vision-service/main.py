@@ -26,10 +26,10 @@ def extract_landmarks(hand_landmarks) -> list[list[float]]:
 def enhance_for_detection(rgb: np.ndarray) -> np.ndarray:
     """Brighten dark frames and boost contrast so MediaPipe can find hands."""
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
-    l, a, b = cv2.split(lab)
+    luma, a, b = cv2.split(lab)
     clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
-    l = clahe.apply(l)
-    enhanced = cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2RGB)
+    luma = clahe.apply(luma)
+    enhanced = cv2.cvtColor(cv2.merge([luma, a, b]), cv2.COLOR_LAB2RGB)
 
     mean_luma = float(np.mean(cv2.cvtColor(enhanced, cv2.COLOR_RGB2GRAY)))
     if mean_luma < 70:
