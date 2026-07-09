@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+.npm
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.pem
+
+# IDE / editor
+.idea/
+.vscode/
+.cursor/
+assets/
+*.swp
+*.swo
+
+# Models & data
+models/*.h5
+models/*.pt
+models/*.pkl
+models/hf/*.h5
+models/hf/*.pt
+models/hf/*.pkl
+models/hf/*.pth
+!models/hf/labels_static.json
+!models/hf/.gitkeep
+data/raw/
+data/processed/
+uploads/
+audio_output/
+
+# Docker
+*.pid
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+secrets/
+credentials.json

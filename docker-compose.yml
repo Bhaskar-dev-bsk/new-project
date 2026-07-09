@@ -1,0 +1,140 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-signtalk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signtalk_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-signtalk}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signtalk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  vision-service:
+    build: ./services/vision-service
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  recognition-service:
+    build: ./services/recognition-service
+    ports:
+      - "8002:8002"
+    environment:
+      HF_MODEL_ID: ${HF_MODEL_ID:-Abs6187/isl-models}
+      HF_STATIC_FILE: ${HF_STATIC_FILE:-isl_static_model.h5}
+      MODELS_DIR: /app/models
+      HF_CACHE_DIR: /app/models/hf
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - ./models:/app/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 90s
+
+  llm-service:
+    build: ./services/llm-service
+    ports:
+      - "8003:8003"
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+
+  tts-service:
+    build: ./services/tts-service
+    ports:
+      - "8004:8004"
+    volumes:
+      - tts_audio:/app/audio_output
+
+  translation-service:
+    build: ./services/translation-service
+    ports:
+      - "8005:8005"
+
+  backend:
+    build: ./backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-signtalk}:${POSTGRES_PASSWORD:-signtalk_secret}@postgres:5432/${POSTGRES_DB:-signtalk}
+      VISION_SERVICE_URL: http://vision-service:8001
+      RECOGNITION_SERVICE_URL: http://recognition-service:8002
+      LLM_SERVICE_URL: http://llm-service:8003
+      TTS_SERVICE_URL: http://tts-service:8004
+      TRANSLATION_SERVICE_URL: http://translation-service:8005
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vision-service:
+        condition: service_healthy
+      recognition-service:
+        condition: service_healthy
+      llm-service:
+        condition: service_started
+      tts-service:
+        condition: service_started
+      translation-service:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  tts_audio:
+  prometheus_data:
+  grafana_data:

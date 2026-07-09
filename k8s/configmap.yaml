@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: signtalk-config
+  namespace: signtalk
+data:
+  VISION_SERVICE_URL: "http://vision-service:8001"
+  RECOGNITION_SERVICE_URL: "http://recognition-service:8002"
+  LLM_SERVICE_URL: "http://llm-service:8003"
+  TTS_SERVICE_URL: "http://tts-service:8004"
+  TRANSLATION_SERVICE_URL: "http://translation-service:8005"
+  CORS_ORIGINS: "https://signtalk.example.com"
+  LLM_PROVIDER: "openai"
+  OPENAI_MODEL: "gpt-4o-mini"
