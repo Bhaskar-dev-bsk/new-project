@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 RUN mkdir -p /app/audio_output
+ENV AUDIO_OUTPUT_DIR=/app/audio_output
 COPY main.py .
 
 EXPOSE 8004

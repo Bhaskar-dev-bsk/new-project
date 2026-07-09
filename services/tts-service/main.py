@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 app = FastAPI(title="SignTalk TTS Service", version="1.0.0")
 
-AUDIO_DIR = "/app/audio_output"
+_DEFAULT_AUDIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio_output")
+AUDIO_DIR = os.environ.get("AUDIO_OUTPUT_DIR", _DEFAULT_AUDIO_DIR)
 os.makedirs(AUDIO_DIR, exist_ok=True)
 
 GTTS_LANG_MAP = {
